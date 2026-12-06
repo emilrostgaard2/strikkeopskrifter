@@ -1,0 +1,44 @@
+<IfModule mod_mime.c>
+  AddType image/webp .webp
+  AddType image/svg+xml .svg
+</IfModule>
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # 1) Én adresse: https uden www
+  RewriteCond %{HTTP_HOST} ^www\. [NC,OR]
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^(.*)$ https://strikkeopskrifter.dk/$1 [R=301,L]
+
+  # 2) De enkelte opskriftssider er fjernet – send videre til den nærmeste oversigt (301)
+  RewriteRule ^opskrifter/drops/[^/]+/?$ /garn/drops/ [R=301,L]
+  RewriteRule ^opskrifter/rikke-cozy-sweater/?$ /opskrifter/sweater/ [R=301,L]
+  RewriteRule ^opskrifter/[^/]+/[^/]+/?$ /opskrifter/ [R=301,L]
+
+  # 3) Flyttede sider (301)
+  RewriteCond %{REQUEST_URI} !^/garn/drops/
+  RewriteRule ^garn/([a-z0-9-]+)/?$ /garn/#$1 [R=301,NE,L]
+  RewriteRule ^designere(/.*)?$ /opskrifter/ [R=301,L]
+  RewriteRule ^om/[^/]+/?$ /om/ [R=301,L]
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType application/json "access plus 1 hour"
+  ExpiresByType text/html "access plus 10 minutes"
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(webp|jpe?g|png|svg|js)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
