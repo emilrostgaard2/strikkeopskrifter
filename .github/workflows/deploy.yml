@@ -26,18 +26,21 @@ jobs:
           FEED_RITO: ${{ secrets.FEED_RITO }}
           FEED_BROENGARN: ${{ secrets.FEED_BROENGARN }}
           FEED_KREATIVGARN: ${{ secrets.FEED_KREATIVGARN }}
+          FEED_ONLING: ${{ secrets.FEED_ONLING }}
+          FEED_KREAMOK: ${{ secrets.FEED_KREAMOK }}
+          FEED_HOBBYGARN: ${{ secrets.FEED_HOBBYGARN }}
+          FEED_GARNSPECIALISTEN: ${{ secrets.FEED_GARNSPECIALISTEN }}
         run: |
           pip install -q pillow
           python3 _build/feeds.py
-          python3 _build/drops.py --max 150 || echo "drops.py fejlede – fortsætter"
           python3 _build/images.py --max 400 || echo "images.py fejlede – fortsætter"
-          python3 _build/pages.py
+          python3 _build/build.py
 
       - name: Gem cache (drops-details, prishistorik, billeder) tilbage i repoet
         run: |
           git config user.name "strikkebot" && git config user.email "bot@strikkeopskrifter.dk"
-          git add data/drops-details.json data/prishistorik.json data/lastmod.json assets/img/cache 2>/dev/null || true
-          git diff --cached --quiet || (git commit -m "data: natlig opdatering" && git push)
+          git add -A data/prishistorik.json data/lastmod.json data/bad-images.json assets/img/cache 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "data: natlig opdatering" && git pull --rebase origin main && git push)
 
       - name: Upload med lftp (parallelt)
         env:
