@@ -243,7 +243,60 @@ for g in C.GUIDES:
     page(path, g["title"], g["meta"], f'{cr}<article class="narrow"><header class="head"><span class="kicker">Guide</span><h1>{e(g["h1"])}</h1></header>{im}<div class="prose">{b}</div></article>{fq}', [crl, fql, art_ld(g["title"], g["meta"], path)], "/guides/", f"/assets/img/guides/{g['slug']}.jpg")
 cr, crl = crumbs([("Forside", "/"), ("Guides", None)])
 GBOX = "".join(f'<a class="box" href="/guides/{g["slug"]}/"><img src="/assets/img/guides/{g["slug"]}-400.webp" alt="" width="400" height="250" loading="lazy"><h3>{e(g["h1"])}</h3><p>{e(g["meta"][:110])}…</p></a>' for g in C.GUIDES)
-page("/guides/", "Strikkeguides – garnvalg, garnforbrug og omregning", "Guides til at vælge garn, regne garnforbrug ud og finde alternativer – skrevet til dig, der vil vide, hvad projektet koster, før du køber.", f'{cr}<header class="head"><h1>Guides</h1><p class="lead">Korte, praktiske guides til det, der afgør, om projektet lykkes: garnvalg, mængde og pris.</p></header><div class="cols">{GBOX}</div>', [crl], "/guides/")
+page("/guides/", "Strikkeguides – garnvalg, garnforbrug og omregning", "Guides til at vælge garn, regne garnforbrug ud og finde alternativer – skrevet til dig, der vil vide, hvad projektet koster, før du køber.", f'{cr}<header class="head"><h1>Guides</h1><p class="lead">Korte, praktiske guides til det, der afgør, om projektet lykkes: garnvalg, mængde og pris.</p></header><div class="cols"><a class="box" href="/guides/hvad-koster-det-at-strikke/"><h3>Hvad koster det at strikke en sweater?</h3><p>Garnpriser for sweater, cardigan, hue, sokker m.m., regnet ud fra alle garnpakker hos danske butikker.</p></a>{GBOX}</div>', [crl], "/guides/")
+
+
+# ---------- prisoversigt: hvad koster det at strikke (egne tal fra feeds) ----------
+import statistics as _st
+PT = [("sweater", "Sweater", "/opskrifter/sweater/"), ("cardigan", "Cardigan", "/opskrifter/cardigan/"), ("vest", "Vest / slipover", "/opskrifter/vest/"), ("kjole", "Kjole", None), ("sjal", "Sjal / tørklæde", "/opskrifter/sjal/"), ("taeppe", "Tæppe", "/opskrifter/taeppe/"), ("halsedisse", "Halsedisse", "/opskrifter/halsedisse/"), ("hue", "Hue", "/opskrifter/hue/"), ("vanter", "Vanter", "/opskrifter/vanter/"), ("sokker", "Sokker", "/opskrifter/sokker/"), ("hjemmesko", "Hjemmesko", "/opskrifter/hjemmesko/")]
+VOKSNE, SMAA = ("dame", "herre"), ("børn", "baby")
+_top = lambda o: o["type"] == "sweater" and re.search(r"til-toppe|-top-|singlet|hunde", o.get("url", ""), re.I)
+def _pr(t, kind, tg=VOKSNE): return sorted(o["price"] for o in OPS if o["type"] == t and o["kind"] == kind and o.get("price") and o.get("target") in tg and not _top(o))
+def _q(v): return (_st.median(v), _st.quantiles(v, n=4)[0], _st.quantiles(v, n=4)[2]) if len(v) >= 8 else None
+k0 = lambda x: f"{round(x):,}".replace(",", ".")
+PRISROWS, rows = [], ""
+for t, lab, url in PT:
+    pk, kt, op = _pr(t, "pakke"), _pr(t, "kit"), _pr(t, "opskrift"); q = _q(pk)
+    if not q: continue
+    qk = _q(kt); PRISROWS.append((t, lab, q, qk, len(pk)))
+    name = f'<a href="{url}">{lab}</a>' if url and os.path.exists(f"{ROOT}{url}index.html") else lab
+    rows += f'<tr><td>{name}</td><td><b>{k0(q[0])} kr.</b></td><td>{k0(q[1])}–{k0(q[2])} kr.</td><td>{k0(pk[0])} kr.</td><td>{(k0(qk[0]) + " kr.") if qk else "–"}</td><td>{len(pk)}</td></tr>'
+PR = {t: (q, qk, n) for t, lab, q, qk, n in PRISROWS}
+rows_b = ""
+for t, lab, url in PT:
+    pk = _pr(t, "pakke", SMAA); q = _q(pk)
+    if q: rows_b += f'<tr><td>{lab}</td><td><b>{k0(q[0])} kr.</b></td><td>{k0(q[1])}–{k0(q[2])} kr.</td><td>{k0(pk[0])} kr.</td><td>{len(pk)}</td></tr>'
+swb = _q(_pr("sweater", "pakke", SMAA))
+allp = [o for o in OPS if o["kind"] in ("pakke", "kit") and o.get("price")]; allop = sorted(o["price"] for o in OPS if o["kind"] == "opskrift" and o.get("price"))
+sw, swk = PR["sweater"][0], PR["sweater"][1]
+def cheap(t, n=3):
+    it = sorted([o for o in OPS if o["type"] == t and o["kind"] == "pakke" and o.get("price") and o.get("target") in VOKSNE and not _top(o)], key=lambda o: o["price"])[:n]
+    return ", ".join(f'<a href="{e(o["url"])}" rel="sponsored nofollow noopener" target="_blank">{e(o["name"])}</a> ({kr(o["price"])} kr.)' for o in it)
+PPATH = "/guides/hvad-koster-det-at-strikke/"; PT_TITLE = f"Hvad koster det at strikke en sweater? Garnpriser for {len(PRISROWS)} slags strik"
+PT_META = f"En hjemmestrikket sweater til voksne koster typisk {k0(sw[1])}–{k0(sw[2])} kr. i garn med en gratis DROPS-opskrift og omkring {k0(swk[0])} kr. som strikkekit fra en dansk designer. Se tallene for cardigan, hue, sokker, sjal m.m."
+PFAQ = [("Hvad koster det at strikke en sweater?", f"Garnet til en sweater til voksne koster typisk {k0(sw[1])}–{k0(sw[2])} kr., når du strikker efter en gratis DROPS-opskrift (median {k0(sw[0])} kr. på tværs af {PR['sweater'][2]} garnpakker). En børnesweater koster typisk {k0(swb[1])}–{k0(swb[2])} kr. Et strikkekit med opskrift og garn fra en dansk designer koster typisk {k0(swk[1])}–{k0(swk[2])} kr. Priserne er fra-priser for mindste størrelse."),
+        ("Er det billigere at strikke selv end at købe?", f"Sammenlignet med en færdig sweater i ren uld eller alpaka: ja, som regel. Sammenlignet med en akrylsweater fra en kæde: nej. Garnet alene koster typisk {k0(sw[1])}–{k0(sw[2])} kr. for en sweater, og dertil kommer mange timers arbejde."),
+        ("Hvad er det billigste, man kan strikke?", f"Huer, sokker, vanter og hjemmesko. Garnet til en hue koster typisk {k0(PR['hue'][0][1])}–{k0(PR['hue'][0][2])} kr., og til et par sokker {k0(PR['sokker'][0][1])}–{k0(PR['sokker'][0][2])} kr."),
+        ("Hvad koster en strikkeopskrift?", f"En betalt opskrift fra en dansk designer koster typisk {k0(_st.quantiles(allop, n=4)[0])}–{k0(_st.quantiles(allop, n=4)[2])} kr. (median {k0(_st.median(allop))} kr. blandt {len(allop)} opskrifter). DROPS Designs opskrifter er gratis."),
+        ("Hvorfor er strikkekits dyrere end garnpakker?", "Et kit indeholder typisk designerens opskrift og et dyrere garn – ofte merino, alpaka eller silke/mohair – mens garnpakkerne til gratis DROPS-opskrifter bruger DROPS' egne, billigere garner. Du betaler for både garnkvalitet og design.")]
+cr, crl = crumbs([("Forside", "/"), ("Guides", "/guides/"), ("Hvad koster det at strikke?", None)]); fq, fql = faq(PFAQ)
+page(PPATH, PT_TITLE, PT_META, f"""{cr}<article class="narrow"><header class="head"><span class="kicker">Prisoversigt · opdateret {UPDATED}</span><h1>Hvad koster det at strikke en sweater?</h1>
+<p class="lead">Garnet til en hjemmestrikket sweater til voksne koster typisk <b>{k0(sw[1])}–{k0(sw[2])} kr.</b>, hvis du strikker efter en gratis DROPS-opskrift, og omkring <b>{k0(swk[0])} kr.</b>, hvis du køber et strikkekit med opskrift og garn fra en dansk designer. Tallene er regnet ud fra {N(len(allp))} garnpakker og kits hos danske butikker og opdateres hver nat.</p></header>
+<div class="prose"><h2>Kort fortalt</h2><ul>
+<li><b>Sweater til voksne:</b> typisk {k0(sw[1])}–{k0(sw[2])} kr. i garn (median {k0(sw[0])} kr.). Billigste garnpakke lige nu: {k0(_pr("sweater", "pakke")[0])} kr.</li>
+<li><b>Sweater til børn og baby:</b> typisk {k0(swb[1])}–{k0(swb[2])} kr. i garn (median {k0(swb[0])} kr.).</li>
+<li><b>Cardigan:</b> typisk {k0(PR["cardigan"][0][1])}–{k0(PR["cardigan"][0][2])} kr. i garn.</li>
+<li><b>Hue:</b> typisk {k0(PR["hue"][0][1])}–{k0(PR["hue"][0][2])} kr. <b>Sokker:</b> {k0(PR["sokker"][0][1])}–{k0(PR["sokker"][0][2])} kr.</li>
+<li><b>Strikkekit til sweater</b> (opskrift + garn fra dansk designer): typisk {k0(swk[1])}–{k0(swk[2])} kr.</li>
+<li><b>Opskriften alene:</b> gratis hos DROPS, ellers typisk {k0(_st.quantiles(allop, n=4)[0])}–{k0(_st.quantiles(allop, n=4)[2])} kr.</li></ul>
+<h2>Pris på garn pr. type strik – voksne</h2><p>Tabellen viser, hvad garnet koster til dame- og herremodeller, når du strikker efter en gratis opskrift og køber garnet som pakke. "Typisk" er de midterste 50 % af pakkerne – en fjerdedel er billigere, en fjerdedel dyrere.</p></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Type</th><th>Median</th><th>Typisk</th><th>Billigste</th><th>Kit (median)</th><th>Antal pakker</th></tr></thead><tbody>{rows}</tbody></table></div>
+<div class="prose"><p class="note">Fra-priser for mindste størrelse hos Rito.dk (garnpakker til DROPS-opskrifter) og Önling (kits). Større størrelser kræver mere garn og koster derfor mere. Opdateret {UPDATED}.</p><h2>Pris på garn til børn og baby</h2></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Type</th><th>Median</th><th>Typisk</th><th>Billigste</th><th>Antal pakker</th></tr></thead><tbody>{rows_b}</tbody></table></div><div class="prose">
+<h2>De billigste projekter lige nu</h2><p><b>Sweater:</b> {cheap("sweater")}.</p><p><b>Cardigan:</b> {cheap("cardigan")}.</p><p><b>Hue:</b> {cheap("hue")}.</p><p><b>Sokker:</b> {cheap("sokker")}.</p>
+<h2>Hvorfor svinger prisen så meget?</h2><p>Tre ting bestemmer prisen: fiberen, tykkelsen og størrelsen. En sweater i ren uld på pind 5 kan klares med 400–500 g garn til 20–25 kr. pr. nøgle. Samme sweater i merino og silke/mohair holdt sammen kræver to slags garn til 40–90 kr. pr. nøgle. Det er derfor, garnpakkerne til DROPS-opskrifter ligger omkring {k0(sw[0])} kr., mens designer-kits ligger omkring {k0(swk[0])} kr.</p>
+<p>Vil du strikke en designeropskrift uden at betale kit-prisen, er løsningen et andet garn i samme strikkefasthed. Se <a href="/garnalternativer/">garnalternativerne</a>, hvor mængden er regnet om, eller brug <a href="/garnomregner/">garnomregneren</a>. Dagens pris pr. nøgle på {len(PRIS)} garner står i <a href="/garn/">garnpriserne</a>.</p>
+<h2>Sådan har vi regnet</h2><p>Tallene kommer fra butikkernes egne produktfeeds, som vi henter hver nat. Vi tager alle garnpakker og kits, der er på lager, grupperer dem efter type og efter voksne eller børn/baby og beregner median og kvartiler af prisen. Typer med færre end 8 pakker er udeladt, og sommertoppe og hundesweatre tæller ikke med under sweater. Prisen er butikkens fra-pris – altså mindste størrelse – så tallene viser, hvad det mindst koster at komme i gang, ikke hvad en XL koster. Tilbud indgår, som de er på dagen, og derfor flytter tallene sig lidt fra uge til uge.</p>
+<p>Du må gerne citere tallene med henvisning til strikkeopskrifter.dk.</p></div></article>{fq}""", [crl, fql, art_ld(PT_TITLE, PT_META, PPATH)], "/guides/")
 
 # ---------- om ----------
 cr, crl = crumbs([("Forside", "/"), ("Om siden", None)]); M = C.AUTHORS["mette"]
@@ -254,7 +307,7 @@ page("/om/", "Om strikkeopskrifter.dk – hvem står bag, og hvordan tjener vi p
 <p style="clear:both"><b>{e(M["name"])}</b> strikker og hjælper, når der er spørgsmål om garn og teknik. {e(M["bio"])}</p>
 <h2>Hvor kommer data fra</h2><p>Opskrifter og priser kommer fra butikkernes egne produktfeeds, som hentes hver nat. Garndata – løbelængde, strikkefasthed, fiber – kommer fra producenternes banderoler. Garnforbrug på siderne under garnalternativer er designernes egne, offentligt oplyste tal med link til kilden.</p>
 <h2 id="provision">Sådan tjener vi penge</h2><p>Links til butikkerne er affiliate-links: køber du via dem, får vi en lille provision fra butikken. Det ændrer ikke din pris. Butikker vises efter pris, billigst først, og ingen kan betale for placering. Vi ejer ikke andele i nogen af butikkerne.</p>
-<h2 id="rettelser">Rettelser</h2><p>Finder vi eller læserne en fejl, retter vi den og noterer det her.</p><ul><li>December 2026: Sitet er skåret ned fra ca. 1.000 til ca. 55 sider. De enkelte opskriftssider er fjernet; garnpriserne er samlet på én side.</li><li>17. september 2026: Løbelængden på Drops Air rettet fra 125 til 150 m pr. 50 g – tak til Sarah, der skrev til os.</li><li>September 2026: Sitet lanceret.</li></ul>
+<h2 id="rettelser">Rettelser</h2><p>Finder vi eller læserne en fejl, retter vi den og noterer det her.</p><ul><li>December 2026: Sitet er skåret ned fra ca. 1.000 til ca. 55 sider. De enkelte opskriftssider er fjernet og sender videre til oversigterne; garnpriserne er samlet på én side.</li><li>17. september 2026: Løbelængden på Drops Air rettet fra 125 til 150 m pr. 50 g – tak til Sarah, der skrev til os.</li><li>September 2026: Sitet lanceret.</li></ul>
 <h2 id="kontakt">Kontakt</h2><p>Skriv til <a href="mailto:hej@strikkeopskrifter.dk">hej@strikkeopskrifter.dk</a> – især hvis en pris, en løbelængde eller et link er forkert.</p></article>''', [crl, org], "")
 
 # ---------- forside ----------
@@ -264,9 +317,10 @@ for o in free:
 HF = [("Hvad er strikkeopskrifter.dk?", f"En samling af {N(len(OPS))} danske og nordiske strikkeopskrifter – gratis og betalte – sorteret efter hvem de er til, type og pindestørrelse. Dertil garnpriser fra danske butikker, garnalternativer og en garnomregner."),
       ("Er strikkeopskrifterne gratis?", f"{sum(1 for o in OPS if o.get('free'))} af dem er: DROPS Designs opskrifter kan hentes gratis, og du betaler kun for garnet. Betalte opskrifter fra danske designere koster typisk 40–80 kr."),
       ("Hvor finder jeg strikkeopskrifter til begyndere?", "På siden for begyndere har vi samlet de opskrifter, der kun kræver ret, vrang og enkle ud- og indtagninger. Start med en hue eller et halsrør på rundpind."),
+      ("Hvad koster det at strikke en sweater?", f"Garnet til en voksensweater koster typisk {k0(sw[1])}–{k0(sw[2])} kr. med en gratis DROPS-opskrift og omkring {k0(swk[0])} kr. som strikkekit fra en dansk designer. Se prisoversigten for alle typer strik."),
       ("Koster det noget at bruge siden?", "Nej. Vi får en lille provision fra butikken, hvis du køber via vores links. Det ændrer ikke din pris, og butikker vises altid efter pris."),
       ("Er opskrifterne jeres egne?", "Nej. Opskrifterne tilhører designerne og butikkerne, og vi linker til dem. Vores eget bidrag er sorteringen, garndata, prissammenligningen, garnalternativerne og omregneren.")]
-fq, fql = faq(HF); web = ld({"@context": "https://schema.org", "@type": "WebSite", "name": "strikkeopskrifter.dk", "url": BASE + "/"})
+fq, fql = faq(HF); web = ld({"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": BASE + "/#website", "name": "strikkeopskrifter.dk", "alternateName": "Strikkeopskrifter", "url": BASE + "/", "inLanguage": "da", "publisher": {"@id": BASE + "/#org"}}, {"@type": "Organization", "@id": BASE + "/#org", "name": "strikkeopskrifter.dk", "url": BASE + "/", "logo": BASE + "/assets/img/favicon.svg", "email": "hej@strikkeopskrifter.dk", "founder": author_ld()}]})
 topalt = "".join(f'<a class="box" href="/garnalternativer/{g["slug"]}-alternativ/"><h3>Alternativ til {e(g["name"].split(" ", 1)[1] if " " in g["name"] else g["name"])}</h3><p>{g["gauge"]} masker · {e(g["fiber"].split(",")[0])}</p></a>' for g in REFS[:6])
 page("/", "Strikkeopskrifter – gratis og betalte opskrifter til dame, børn, baby og herre", f"Find strikkeopskrifter til dame, børn, baby og herre – {sum(1 for o in OPS if o.get('free'))} gratis. Se hvilket garn du skal bruge, regn nøgler om, og sammenlign garnprisen hos danske butikker.",
      f'''<section class="hero"><div><h1>Strikkeopskrifter</h1><p class="lead">{N(len(OPS))} strikkeopskrifter til dame, børn, baby og herre – {sum(1 for o in OPS if o.get("free"))} af dem gratis. Find opskriften, se hvilket garn den kræver, og køb det, hvor det er billigst.</p>
@@ -277,6 +331,7 @@ page("/", "Strikkeopskrifter – gratis og betalte opskrifter til dame, børn, b
 <section class="sec"><div class="sec-h"><h2>Gratis strikkeopskrifter</h2><a href="/gratis/">Se alle gratis</a></div><div class="grid">{"".join(card(o) for o in pick[:8])}</div></section>
 <section class="sec"><h2>Find opskrifter efter type og pind</h2>{chips()}</section>
 <section class="band"><div class="sec-h"><h2>Garnalternativer</h2><a href="/garnalternativer/">Alle garnalternativer</a></div><p class="prose" style="margin-bottom:18px">Er garnet udsolgt eller for dyrt? Find et garn i samme strikkefasthed – med dagens pris og mængden regnet om.</p><div class="cols">{topalt}</div></section>
+<section class="sec prose"><div class="sec-h"><h2>Hvad koster det at strikke?</h2><a href="/guides/hvad-koster-det-at-strikke/">Se alle tal</a></div><p>Garnet til en sweater til voksne koster typisk <b>{k0(sw[1])}–{k0(sw[2])} kr.</b> med en gratis DROPS-opskrift, en børnesweater {k0(swb[1])}–{k0(swb[2])} kr., en cardigan {k0(PR["cardigan"][0][1])}–{k0(PR["cardigan"][0][2])} kr., en hue {k0(PR["hue"][0][1])}–{k0(PR["hue"][0][2])} kr. og et par sokker {k0(PR["sokker"][0][1])}–{k0(PR["sokker"][0][2])} kr. Et strikkekit til en sweater fra en dansk designer ligger omkring {k0(swk[0])} kr. Tallene er regnet ud fra alle garnpakker på lager og opdateres hver nat.</p></section>
 <section class="sec"><h2>Værktøjer</h2><div class="cols"><a class="box" href="/garnomregner/"><h3>Garnomregner</h3><p>Regn nøgler om fra opskriftens garn til dit eget – i meter.</p></a><a class="box" href="/garn/"><h3>Garnpriser</h3><p>Pris pr. nøgle på {len(PRIS)} garner hos {nshops} butikker, opdateret hver nat.</p></a><a class="box" href="/guides/hvor-mange-noegler/"><h3>Hvor mange nøgler?</h3><p>Tommelfingerregler for sweater, cardigan, hue og sokker.</p></a></div></section>
 <section class="sec prose"><h2>Strikkeopskrifter med garnet regnet ud</h2><p>De fleste sider med strikkeopskrifter stopper, hvor det bliver besværligt: du har fundet en sweater, du vil strikke, og nu skal du selv finde ud af, hvilket garn den kræver, hvor meget du skal bruge, og hvad det koster i fem forskellige butikker. Det er det arbejde, vi gør her.</p>
 <p>Opskrifterne er sorteret, så du kan finde dem: <a href="/opskrifter/dame/">strikkeopskrifter til damer</a>, <a href="/opskrifter/boern/">til børn</a>, <a href="/opskrifter/baby/">til baby</a> og <a href="/opskrifter/herre/">til herrer</a>, og <a href="/opskrifter/begynder/">nemme opskrifter til begyndere</a>. Alle <a href="/gratis/">gratis strikkeopskrifter</a> ligger samlet, og <a href="/garn/drops/">DROPS' opskrifter</a> har deres egen side.</p>
@@ -286,7 +341,6 @@ def errpage(fn, h1, txt):
     p = PAGES[:]; page(f"/{fn}/", h1, txt, f'<header class="head"><h1>{e(h1)}</h1><p class="lead">{e(txt)}</p></header><div class="cta"><a class="btn" href="/opskrifter/">Alle strikkeopskrifter</a><a class="btn ghost" href="/gratis/">Gratis opskrifter</a><a class="btn ghost" href="/garnalternativer/">Garnalternativer</a></div>')
     s = open(f"{ROOT}/{fn}/index.html", encoding="utf-8").read().replace(f'<link rel="canonical" href="{BASE}/{fn}/">', '<meta name="robots" content="noindex">')
     open(f"{ROOT}/{fn}.html", "w", encoding="utf-8").write(s); shutil.rmtree(f"{ROOT}/{fn}"); PAGES[:] = p; LASTMOD.pop(f"/{fn}/", None)
-errpage("410", "Siden er fjernet", "Vi har skåret sitet ned og fjernet de enkelte opskriftssider. Opskrifterne finder du stadig i kategorierne.")
 errpage("404", "Siden findes ikke", "Adressen er forkert, eller siden er flyttet. Prøv en af indgangene herunder.")
 
 # ---------- kortdata til "Vis flere", sitemap, robots ----------
@@ -296,5 +350,29 @@ for k in list(LASTMOD):
     if k not in PAGES: del LASTMOD[k]
 json.dump(LASTMOD, open(f"{ROOT}/data/lastmod.json", "w", encoding="utf-8"))
 open(f"{ROOT}/sitemap.xml", "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{BASE}{u}</loc><lastmod>{LASTMOD[u]['d']}</lastmod></url>\n" for u in sorted(PAGES)) + "</urlset>\n")
-open(f"{ROOT}/robots.txt", "w").write(f"User-agent: *\nAllow: /\nDisallow: /data/\nSitemap: {BASE}/sitemap.xml\n")
+AIBOTS = "GPTBot OAI-SearchBot ChatGPT-User ClaudeBot Claude-SearchBot Claude-User PerplexityBot Perplexity-User Google-Extended Applebot-Extended bingbot".split()
+open(f"{ROOT}/robots.txt", "w").write("User-agent: *\nAllow: /\nDisallow: /data/\n\n# Søgemaskiner og AI-assistenter må gerne læse og citere siden\n" + "".join(f"User-agent: {b}\n" for b in AIBOTS) + f"Allow: /\nDisallow: /data/\n\nSitemap: {BASE}/sitemap.xml\n")
+open(f"{ROOT}/llms.txt", "w", encoding="utf-8").write(f"""# strikkeopskrifter.dk
+
+> Dansk oversigt over {N(len(OPS))} strikkeopskrifter (heraf {sum(1 for o in OPS if o.get("free"))} gratis) med garnpriser fra danske butikker, garnalternativer og en garnomregner. Priser hentes fra butikkernes feeds hver nat. Senest opdateret {UPDATED}.
+
+Nøgletal ({UPDATED}): garnet til en sweater til voksne koster typisk {k0(sw[1])}-{k0(sw[2])} kr. med en gratis DROPS-opskrift (median {k0(sw[0])} kr.); et strikkekit til en sweater fra en dansk designer koster omkring {k0(swk[0])} kr. Tallene må citeres med kildehenvisning.
+
+## Opskrifter
+- [Strikkeopskrifter]({BASE}/opskrifter/): alle kategorier
+- [Gratis strikkeopskrifter]({BASE}/gratis/)
+- [Til damer]({BASE}/opskrifter/dame/), [til børn]({BASE}/opskrifter/boern/), [til baby]({BASE}/opskrifter/baby/), [til herrer]({BASE}/opskrifter/herre/), [til begyndere]({BASE}/opskrifter/begynder/)
+- [DROPS strikkeopskrifter]({BASE}/garn/drops/)
+
+## Garn og priser
+- [Hvad koster det at strikke?]({BASE}{PPATH}): median og typisk pris pr. type strik
+- [Garnpriser]({BASE}/garn/): pris pr. nøgle på {len(PRIS)} garner
+- [Garnalternativer]({BASE}/garnalternativer/): garner i samme strikkefasthed
+- [Garnomregner]({BASE}/garnomregner/): regn nøgler om i meter
+
+## Guides
+""" + "".join(f"- [{g['h1']}]({BASE}/guides/{g['slug']}/)\n" for g in C.GUIDES) + f"""
+## Om
+- [Om siden]({BASE}/om/): hvem står bag, datakilder, affiliate-links og rettelser
+""")
 print(f"Byggede {len(PAGES)} sider · {len(OPS)} opskrifter · {len(PRIS)} garner med pris")
