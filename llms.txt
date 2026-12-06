@@ -1,0 +1,25 @@
+# strikkeopskrifter.dk
+
+> Dansk oversigt over 1.549 strikkeopskrifter (heraf 905 gratis) med garnpriser fra danske butikker, garnalternativer og en garnomregner. Priser hentes fra butikkernes feeds hver nat. Senest opdateret 6. december 2026.
+
+Nøgletal (6. december 2026): garnet til en sweater til voksne koster typisk 165-263 kr. med en gratis DROPS-opskrift (median 210 kr.); et strikkekit til en sweater fra en dansk designer koster omkring 684 kr. Tallene må citeres med kildehenvisning.
+
+## Opskrifter
+- [Strikkeopskrifter](https://strikkeopskrifter.dk/opskrifter/): alle kategorier
+- [Gratis strikkeopskrifter](https://strikkeopskrifter.dk/gratis/)
+- [Til damer](https://strikkeopskrifter.dk/opskrifter/dame/), [til børn](https://strikkeopskrifter.dk/opskrifter/boern/), [til baby](https://strikkeopskrifter.dk/opskrifter/baby/), [til herrer](https://strikkeopskrifter.dk/opskrifter/herre/), [til begyndere](https://strikkeopskrifter.dk/opskrifter/begynder/)
+- [DROPS strikkeopskrifter](https://strikkeopskrifter.dk/garn/drops/)
+
+## Garn og priser
+- [Hvad koster det at strikke?](https://strikkeopskrifter.dk/guides/hvad-koster-det-at-strikke/): median og typisk pris pr. type strik
+- [Garnpriser](https://strikkeopskrifter.dk/garn/): pris pr. nøgle på 39 garner
+- [Garnalternativer](https://strikkeopskrifter.dk/garnalternativer/): garner i samme strikkefasthed
+- [Garnomregner](https://strikkeopskrifter.dk/garnomregner/): regn nøgler om i meter
+
+## Guides
+- [Sådan vælger du et alternativt garn](https://strikkeopskrifter.dk/guides/vaelg-alternativt-garn/)
+- [Alternativer til Önling No 1](https://strikkeopskrifter.dk/guides/alternativer-onling-no-1/)
+- [Hvor mange nøgler garn skal jeg bruge?](https://strikkeopskrifter.dk/guides/hvor-mange-noegler/)
+
+## Om
+- [Om siden](https://strikkeopskrifter.dk/om/): hvem står bag, datakilder, affiliate-links og rettelser
